@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 
 
@@ -54,6 +55,9 @@ class MainActivity : ComponentActivity() {
         Log.d(TAG, "onCreate()")
         enableEdgeToEdge()
 
+        // Cerrar sesión para asegurarnos de empezar limpio
+        FirebaseAuth.getInstance().signOut()
+
         setContent {
             BlueVaultTheme {
                 AuthGate(this)
@@ -64,33 +68,136 @@ class MainActivity : ComponentActivity() {
 
 // ---------------- AUTH GATE ----------------
 
+//@Composable
+//fun AuthGate(context: Context) {
+//    var uid by remember { mutableStateOf<String?>(null) }
+//    var error by remember { mutableStateOf<String?>(null) }
+//
+//    LaunchedEffect(Unit) {
+//        Log.d(TAG, "AuthGate started")
+//        val auth = FirebaseAuth.getInstance()
+//        if (auth.currentUser != null) {
+//            uid = auth.currentUser!!.uid
+//            Log.d(TAG, "User already logged in: $uid")
+//        } else {
+//            Log.d(TAG, "No user, signing in anonymously")
+//            auth.signInAnonymously()
+//                .addOnSuccessListener { uid = it.user!!.uid; Log.d(TAG, "Anonymous login SUCCESS: $uid") }
+//                .addOnFailureListener { error = it.message; Log.e(TAG, "Anonymous login FAILED", it) }
+//        }
+//    }
+//
+//    when {
+//        uid != null -> VaultHome(context, uid!!)
+//        error != null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+//            Text("Error de autenticación:\n$error")
+//        }
+//        else -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+//    }
+//}
+
 @Composable
 fun AuthGate(context: Context) {
-    var uid by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
+    val auth = FirebaseAuth.getInstance()
+    var user by remember { mutableStateOf(auth.currentUser) }
 
     LaunchedEffect(Unit) {
-        Log.d(TAG, "AuthGate started")
-        val auth = FirebaseAuth.getInstance()
-        if (auth.currentUser != null) {
-            uid = auth.currentUser!!.uid
-            Log.d(TAG, "User already logged in: $uid")
-        } else {
-            Log.d(TAG, "No user, signing in anonymously")
-            auth.signInAnonymously()
-                .addOnSuccessListener { uid = it.user!!.uid; Log.d(TAG, "Anonymous login SUCCESS: $uid") }
-                .addOnFailureListener { error = it.message; Log.e(TAG, "Anonymous login FAILED", it) }
-        }
+        user = auth.currentUser
     }
 
-    when {
-        uid != null -> VaultHome(context, uid!!)
-        error != null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Error de autenticación:\n$error")
-        }
-        else -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+    if (user != null) {
+        VaultHome(context, user!!.uid)
+    } else {
+        LoginScreen(
+            onLoginSuccess = {
+                user = FirebaseAuth.getInstance().currentUser
+            }
+        )
     }
 }
+
+// ---------------- LOGIN SCREEN ----------------
+
+@Composable
+fun LoginScreen(onLoginSuccess: () -> Unit) {
+    val auth = FirebaseAuth.getInstance()
+
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(false) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Card(
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+
+                Text(
+                    text = "BlueVault",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(Modifier.height(24.dp))
+
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text("Correo electrónico") },
+                    singleLine = true
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Contraseña") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation()
+                )
+
+                Spacer(Modifier.height(20.dp))
+
+                error?.let {
+                    Text(it, color = Color.Red)
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                Button(
+                    onClick = {
+                        loading = true
+                        error = null
+
+                        auth.signInWithEmailAndPassword(email.trim(), password)
+                            .addOnSuccessListener {
+                                loading = false
+                                onLoginSuccess()
+                            }
+                            .addOnFailureListener {
+                                loading = false
+                                error = "Credenciales incorrectas"
+                            }
+                    },
+                    enabled = !loading,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Iniciar sesión")
+                }
+            }
+        }
+    }
+}
+
 
 // ---------------- VAULT HOME ----------------
 
@@ -414,4 +521,4 @@ fun BlueVaultTheme(content: @Composable () -> Unit) {
 @Composable
 fun PreviewVault() {
     BlueVaultTheme { AuthGate(context = LocalContext.current) }
-}
+} 
