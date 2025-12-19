@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-
+ 
 // ---------------- AUTH GATE ----------------
 
 @Composable
