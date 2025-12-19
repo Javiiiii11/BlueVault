@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "267253819330",
+    "project_id": "bluevault-ae0d1",
+    "storage_bucket": "bluevault-ae0d1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:267253819330:android:c148b913a6bce16fa7985b",
+        "android_client_info": {
+          "package_name": "com.example.bluevault"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBuHJPyqFN3CeOh_GvWAvYn7qjFJGKKlfw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
